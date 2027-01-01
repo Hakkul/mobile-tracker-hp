@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+base {
+    archivesName.set("find-my-phone")
+}
+
 android {
     namespace = "com.example.tes"
     compileSdk {
@@ -13,8 +17,8 @@ android {
         applicationId = "com.example.tes"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
