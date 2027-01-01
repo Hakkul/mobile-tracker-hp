@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "tes"
+rootProject.name = "apk-find-my-phone"
 include(":app")
