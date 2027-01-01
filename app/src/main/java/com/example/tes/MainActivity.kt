@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
 import com.example.tes.ui.theme.TesTheme
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -59,6 +61,38 @@ fun TrackerScreen(modifier: Modifier = Modifier) {
     var token by remember { mutableStateOf(prefs.getString("token", null)) }
     var statusText by remember { mutableStateOf(if (token != null) "Perangkat sudah terdaftar." else "Belum terdaftar.") }
     var isLoading by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<Triple<String, String, String>?>(null) }
+
+    LaunchedEffect(Unit) {
+        thread {
+            try {
+                val request = Request.Builder()
+                    .url("https://hp-tracker-api.hakkullqoull.workers.dev/api/app/version")
+                    .get()
+                    .build()
+
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) return@use
+                    val json = JSONObject(response.body?.string().orEmpty())
+                    val latestCode = json.getLong("latestVersionCode")
+                    val latestName = json.getString("latestVersionName")
+                    val apkUrl = json.getString("apkUrl")
+                    val changelog = json.optString("changelog", "Pembaruan tersedia.")
+
+                    val pkgInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                    val currentCode = PackageInfoCompat.getLongVersionCode(pkgInfo)
+
+                    if (latestCode > currentCode) {
+                        (context as? ComponentActivity)?.runOnUiThread {
+                            updateInfo = Triple(latestName, apkUrl, changelog)
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Abaikan jika gagal cek versi atau sedang offline
+            }
+        }
+    }
 
     fun sendCurrentLocation() {
         val currentToken = token ?: return
@@ -277,6 +311,28 @@ fun TrackerScreen(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(text = "Status:\n$statusText", style = MaterialTheme.typography.bodyMedium)
+    }
+
+updateInfo?.let { (latestName, apkUrl, changelog) ->
+        AlertDialog(
+            onDismissRequest = { updateInfo = null },
+            title = { Text("Update Tersedia (v$latestName)") },
+            text = { Text(changelog) },
+            confirmButton = {
+                Button(onClick = {
+                    updateInfo = null
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))
+                    context.startActivity(intent)
+                }) {
+                    Text("Download Update")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { updateInfo = null }) {
+                    Text("Nanti")
+                }
+            }
+        )
     }
 }
 
