@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.compose.ui.tooling.preview.Preview
 import com.example.tes.ui.theme.TesTheme
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -59,7 +60,7 @@ fun TrackerScreen(modifier: Modifier = Modifier) {
     var email by remember { mutableStateOf(prefs.getString("email", "") ?: "") }
     var deviceName by remember { mutableStateOf(prefs.getString("device_name", Build.MODEL) ?: Build.MODEL) }
     var token by remember { mutableStateOf(prefs.getString("token", null)) }
-    var statusText by remember { mutableStateOf(if (token != null) "Perangkat sudah terdaftar." else "Belum terdaftar.") }
+    var statusText by remember { mutableStateOf(if (token != null) "Perangkat sudah terdaftar." else "Belum ada yang terdaftar.") }
     var isLoading by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<Triple<String, String, String>?>(null) }
 
@@ -246,7 +247,7 @@ fun TrackerScreen(modifier: Modifier = Modifier) {
                 enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Daftar Perangkat")
+                Text("Daftarkan Perangkat")
             }
         } else {
             Text(text = "Perangkat: $deviceName", style = MaterialTheme.typography.titleMedium)
@@ -329,7 +330,7 @@ updateInfo?.let { (latestName, apkUrl, changelog) ->
             },
             dismissButton = {
                 TextButton(onClick = { updateInfo = null }) {
-                    Text("Nanti")
+                    Text("Santai dulu")
                 }
             }
         )
@@ -347,4 +348,12 @@ private fun getBatteryInfo(context: Context): Pair<Int, Boolean> {
             status == BatteryManager.BATTERY_STATUS_FULL
 
     return Pair(pct, isCharging)
+}
+
+@Preview(showBackground = true)
+@Composable
+fun TrackerScreenPreview() {
+    TesTheme() {
+        TrackerScreen()
+    }
 }
